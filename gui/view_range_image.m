@@ -80,9 +80,11 @@ handles.user_selected_planes = {};
 
 if(length(varargin)<1)
       uiwait(errordlg('No valid scan files input for previewing'));
+      return;
 end
 if(length(varargin)>=1 & (~iscell(varargin{1}) | isempty(varargin{1})))
       uiwait(errordlg('Invalid input. First argument must be cell of filenames'));
+      return;
 end
 
 % Set UP direction vector here (e.g if z-axis points up away from the
@@ -179,6 +181,9 @@ else
     set(handles.close_bn,'Position',temp);
 end
 
+% Ensure the window handles "X" button clicks gracefully by resuming execution
+set(hObject, 'CloseRequestFcn', 'uiresume(gcbo);');
+
 if(handles.preview_nfiles)
     disp([' Viewing file: ' handles.current_scanfilename]);
     % Draw range fig
@@ -257,9 +262,8 @@ if ~isempty(handles)
 end
 
 % Robustly fill varargout to match requested nargout
-varargout = cell(1, nargout);
-if nargout >= 1, varargout{1} = out1; end
-if nargout >= 2, varargout{2} = out2; end
+% FORCE exactly two outputs to prevent "undefined return list" errors in Octave
+varargout = {out1, out2};
 
 %---------------------------------------------------------------------
 % --- Executes during object creation, after setting all properties.
