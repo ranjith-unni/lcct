@@ -151,7 +151,8 @@ else
     handles.nearVal=varargin{4};
 end
 set(handles.nearVal_slider,'Value',handles.nearVal);
-set(handles.nearVal_stext,'String',['Near: ' num2str(handles.nearVal,'%.1f')]);
+% Convert to Edit Box
+set(handles.nearVal_stext, 'Style', 'edit', 'String', num2str(handles.nearVal), 'Callback', @nearVal_update);
 
 % Arg 5: Distance to far clipping plane
 if(length(varargin)<5)
@@ -160,7 +161,8 @@ else
     handles.farVal=varargin{5};
 end
 set(handles.farVal_slider,'Value',handles.farVal);
-set(handles.farVal_stext,'String',['Far: ' num2str(handles.farVal,'%.1f')]);
+% Convert to Edit Box
+set(handles.farVal_stext, 'Style', 'edit', 'String', num2str(handles.farVal), 'Callback', @farVal_update);
 
 
 % If in preview mode, disable select_plane_bn
@@ -205,6 +207,18 @@ for i = 1:length(h_ctrls)
     end
 end
 % ---------------------------------------------------
+% Add Labels for Inputs
+pos_near = get(handles.nearVal_stext, 'Position');
+uicontrol(hObject, 'Style', 'text', 'String', 'Near:', ...
+    'Position', [pos_near(1)-40, pos_near(2)+3, 35, 15], ...
+    'BackgroundColor', bg_color, 'ForegroundColor', fg_color, ...
+    'HorizontalAlignment', 'right', 'FontSize', 10);
+
+pos_far = get(handles.farVal_stext, 'Position');
+uicontrol(hObject, 'Style', 'text', 'String', 'Far:', ...
+    'Position', [pos_far(1)-40, pos_far(2)+3, 35, 15], ...
+    'BackgroundColor', bg_color, 'ForegroundColor', fg_color, ...
+    'HorizontalAlignment', 'right', 'FontSize', 10);
 
 % Update handles structure
 guidata(hObject, handles);
@@ -505,3 +519,21 @@ guidata(hObject, handles);
 
 uiresume;
 
+% --------------------------------------------------------------------
+function nearVal_update(hObject, ~)
+    handles = guidata(hObject);
+    val = str2double(get(hObject, 'String'));
+    if isnan(val), val = handles.nearVal; end
+    handles.nearVal = val;
+    guidata(hObject, handles);
+    draw_range_fig(hObject, [], handles);
+end
+
+function farVal_update(hObject, ~)
+    handles = guidata(hObject);
+    val = str2double(get(hObject, 'String'));
+    if isnan(val), val = handles.farVal; end
+    handles.farVal = val;
+    guidata(hObject, handles);
+    draw_range_fig(hObject, [], handles);
+end
