@@ -75,9 +75,9 @@ grid(ii)=min(grid(ii),scan(:,2));%grid(ii)=max(grid(ii),scan(:,2));
 % Set locations without data to maximum value
 grid=grid(:);
 grid(grid==1.0e6)=max(grid(grid~=1.0e6)); grid=reshape(grid,ny,nx);
-colormap(flipud(jet));
 axes(handles.range_image_axis);
 imagesc(grid);
+colormap(gca, flipud(jet)); % Apply to current axes specifically
 axis('equal'); axis xy;
 axis off;
 title(handles.current_scanfilename, 'Interpreter', 'none', 'Color', [0.9 0.9 0.9]);

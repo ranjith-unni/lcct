@@ -96,9 +96,9 @@ grid(ii)=min(grid(ii),scanp_y);
 grid=grid(:);
 grid(grid==1.0e6)=max(grid(grid~=1.0e6)); grid=reshape(grid,ny,nx);
 
-colormap(flipud(jet));
 axes(handles.range_image_axis);
 imagesc(grid);
+colormap(gca, flipud(jet)); % Apply to current axes specifically
 axis('equal'); axis xy; axis off;
 title(handles.current_scanfilename, 'Interpreter', 'none', 'Color', [0.9 0.9 0.9]);
 %colorbar

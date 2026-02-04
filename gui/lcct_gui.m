@@ -355,7 +355,10 @@ function lcct_gui()
             
             if ~isempty(result_data)
                 state.user_selected_planes = result_data;
-                update_status('Plane selection updated.');
+                % Count how many scans have planes selected
+                num_selected = sum(~cellfun(@isempty, result_data));
+                num_total = length(result_data);
+                update_status(sprintf('Plane selection saved: %d of %d scans.', num_selected, num_total));
                 set(btn_calibrate, 'Enable', 'on');
             else
                 update_status('Plane selection cancelled.');
