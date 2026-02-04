@@ -68,7 +68,7 @@ grid=ones(ny,nx).*1.0e6; %grid=zeros(ny,nx);
 
 % Add points to grid
 ix=floor( (scanp(:,1)-xBounds(1))/pixel_size ) + 1;
-iy=floor( (yBounds(2)-scanp(:,2))/pixel_size ) + 1;
+iy=floor( (scanp(:,2)-yBounds(1))/pixel_size ) + 1;
 ii=sub2ind(size(grid),iy,ix);
 grid(ii)=min(grid(ii),scan(:,2));%grid(ii)=max(grid(ii),scan(:,2));
 
@@ -78,7 +78,7 @@ grid(grid==1.0e6)=max(grid(grid~=1.0e6)); grid=reshape(grid,ny,nx);
 colormap(flipud(jet));
 axes(handles.range_image_axis);
 imagesc(grid);
-axis('equal');
+axis('equal'); axis xy;
 axis off;
 title(handles.current_scanfilename, 'Interpreter', 'none', 'Color', [0.9 0.9 0.9]);
 %colorbar

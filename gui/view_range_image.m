@@ -509,7 +509,7 @@ if (restorePrevBnFlag)
     set(handles.prev_bn,'Enable','on');
 end
 set([ handles.nearVal_slider, handles.farVal_slider, handles.close_bn,...
-        handles.cancel_bn], 'Enable','On');
+        handles.cancel_bn, handles.select_plane_bn], 'Enable','On');
 
 %---------------------------------------------------------------------
 % --- Executes on button press in cancel_bn.

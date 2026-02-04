@@ -15,6 +15,7 @@ function [theta,alpha,minError,vertices3d,vertices2d,inliers]= ...
 %  inliers    : 3d coords of points considered inliers to the selected
 %               plane
 % -------------------------------------------------------------------------
+theta=[]; alpha=[]; minError=[]; vertices3d=[]; vertices2d=[]; inliers=[];
 
 %* Author: Ranjith Unnikrishnan                                          *
 %* Carnegie Mellon University, Vision and Mobile Robotics Laboratory       *
@@ -87,7 +88,7 @@ grid=zeros(ny,nx);
 
 % Add points to grid
 ix=floor( (scanp(:,1)-xBounds(1))/pixel_size ) + 1;
-iy=floor( (yBounds(2)-scanp(:,2))/pixel_size ) + 1;
+iy=floor( (scanp(:,2)-yBounds(1))/pixel_size ) + 1;
 ii=sub2ind(size(grid),iy,ix);
 grid(ii)=max(grid(ii),scanp_y);
 
@@ -97,7 +98,7 @@ grid(grid==0) = min(grid(:));
 colormap(jet);
 axes(handles.range_image_axis);
 imagesc(grid);
-axis('equal'); axis off;
+axis('equal'); axis xy; axis off;
 title(handles.current_scanfilename);
 %colorbar
 
