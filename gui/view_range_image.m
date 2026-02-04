@@ -1,4 +1,4 @@
-function varargout = view_range_image(varargin)
+function [out1, out2] = view_range_image(varargin)
 % VIEW_RANGE_IMAGE M-file for view_range_image.fig
 %      VIEW_RANGE_IMAGE, by itself, creates a new VIEW_RANGE_IMAGE or raises the existing
 %      singleton*.
@@ -48,14 +48,15 @@ gui_State = struct('gui_Name',       mfilename, ...
                    'gui_OutputFcn',  @view_range_image_OutputFcn, ...
                    'gui_LayoutFcn',  [] , ...
                    'gui_Callback',   []);
-if nargin & isstr(varargin{1})
+if nargin & ischar(varargin{1})
     gui_State.gui_Callback = str2func(varargin{1});
 end
 
-if nargout
-    [varargout{1:nargout}] = gui_mainfcn(gui_State, varargin{:});
+if nargout <= 1
+    out1 = gui_mainfcn(gui_State, varargin{:});
+    out2 = {}; % Optional, but good for completeness
 else
-    gui_mainfcn(gui_State, varargin{:});
+    [out1, out2] = gui_mainfcn(gui_State, varargin{:});
 end
 % End initialization code - DO NOT EDIT
 
@@ -236,8 +237,8 @@ uiwait(handles.view_range_figure);
 
 
 % --- Outputs from this function are returned to the command line.
-function varargout = view_range_image_OutputFcn(hObject, eventdata, handles)
-% varargout  cell array for returning output args (see VARARGOUT);
+function [out1, out2] = view_range_image_OutputFcn(hObject, eventdata, handles)
+% out1, out2 : outputs of the function
 % hObject    handle to figure
 % eventdata  reserved - to be defined in a future version of MATLAB
 % handles    structure with handles and user data (see GUIDATA)
@@ -255,11 +256,6 @@ if ~isempty(handles)
         out2 = handles.user_selected_planes;
     end
 end
-
-% Force at least 2 outputs to avoid "return list undefined" error in Octave
-varargout = cell(1, 2);
-varargout{1} = out1;
-varargout{2} = out2;
 
 %---------------------------------------------------------------------
 % --- Executes during object creation, after setting all properties.

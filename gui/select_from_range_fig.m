@@ -113,7 +113,7 @@ region=scan(inpolygon(ix,iy,x_polygon,y_polygon),:);
 
 fprintf(1,'Selected %d points\n',size(region,1));
 % Fit plane to points
-[theta,alpha,minError]=tls_robust(region);
+[theta,alpha,minError,inlier_idx]=tls_robust(region);
 
 % Compute the 3d points corresponding to the vertices of the polygon
 vertices3d=[];
@@ -125,8 +125,11 @@ for i=1:length(x_polygon)-1
     vertices3d=[vertices3d; scan(j,:)];
 end
 
-% Compute inliers = points within median distance from plane
-dist=abs(theta'*region'-alpha);
-inliers=region(dist<median(dist),:);
+% Compute inliers = 3d coords of points considered inliers to the plane
+if ~isempty(inlier_idx) && any(inlier_idx)
+    inliers = region(inlier_idx, :);
+else
+    inliers = region; % Fallback
+end
 
 return;
