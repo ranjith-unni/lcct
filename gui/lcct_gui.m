@@ -710,7 +710,10 @@ function lcct_gui()
     end
 
     function close_callback(~, ~)
-        % Ensure the main figure and any other open figures (like previewers) are closed
+        % Prevent recursive triggering by restoring default close behavior
+        if ishandle(hFig)
+            set(hFig, 'CloseRequestFcn', 'closereq');
+        end
         close all;
     end
 
