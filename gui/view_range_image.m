@@ -446,7 +446,7 @@ function close_bn_Callback(hObject, eventdata, handles)
 % This persists even if the figure is deleted and can be retrieved by caller
 setappdata(0, 'lcct_user_selected_planes', handles.user_selected_planes);
 setappdata(handles.view_range_figure, 'user_selected_planes', handles.user_selected_planes);
-uiresume;
+uiresume(handles.view_range_figure);
 
 %---------------------------------------------------------------------
 % --- Executes during object creation, after setting all properties.
