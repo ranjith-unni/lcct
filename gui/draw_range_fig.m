@@ -59,11 +59,11 @@ xBounds=[ min(scanp(:,1)) max(scanp(:,1))];
 yBounds=[ min(scanp(:,2)) max(scanp(:,2))];
 
 % Size of a square pixel
-pixel_size=max([range(xBounds) range(yBounds)])/150;
+pixel_size=max([diff(xBounds) diff(yBounds)])/150;
 
 % Choose size of grid that will serve as the range image (n_cols n_rows)
-nx=ceil(range(xBounds)/pixel_size) + 1;
-ny=ceil(range(yBounds)/pixel_size) + 1;
+nx=ceil(diff(xBounds)/pixel_size) + 1;
+ny=ceil(diff(yBounds)/pixel_size) + 1;
 grid=ones(ny,nx).*1.0e6; %grid=zeros(ny,nx);
 
 % Add points to grid
