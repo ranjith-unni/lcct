@@ -25,7 +25,7 @@ filenames{3} = 'exit_modaldlg.fig';
 filenames{4} = 'view_range_image.fig';
 
 for i=1:length(filenames)
-    stat = matcat(filenames{i});
+    stat = check_mat_integrity(filenames{i});
     if (stat == 1)
         disp(['===> ' filenames{i} ' is good!']);
     else
