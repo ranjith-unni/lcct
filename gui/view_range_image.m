@@ -240,8 +240,13 @@ function varargout = view_range_image_OutputFcn(hObject, eventdata, handles)
 % handles    structure with handles and user data (see GUIDATA)
 
 % Get default command line output from handles structure
-varargout{1} = handles.output;
-varargout{2} = handles.user_selected_planes;
+varargout = cell(1, nargout);
+if nargout >= 1
+    varargout{1} = handles.output;
+end
+if nargout >= 2
+    varargout{2} = handles.user_selected_planes;
+end
 
 %---------------------------------------------------------------------
 % --- Executes during object creation, after setting all properties.

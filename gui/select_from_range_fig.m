@@ -84,22 +84,23 @@ pixel_size=max([diff(xBounds) diff(yBounds)])/150;
 % Choose size of grid that will serve as the range image (n_cols n_rows)
 nx=ceil(diff(xBounds)/pixel_size) + 1;
 ny=ceil(diff(yBounds)/pixel_size) + 1;
-grid=zeros(ny,nx);
+grid=ones(ny,nx).*1.0e6;
 
 % Add points to grid
 ix=floor( (scanp(:,1)-xBounds(1))/pixel_size ) + 1;
 iy=floor( (scanp(:,2)-yBounds(1))/pixel_size ) + 1;
 ii=sub2ind(size(grid),iy,ix);
-grid(ii)=max(grid(ii),scanp_y);
+grid(ii)=min(grid(ii),scanp_y);
 
-grid=-grid;
-% Set values of zero to minimum value
-grid(grid==0) = min(grid(:));
-colormap(jet);
+% Set locations without data to maximum value
+grid=grid(:);
+grid(grid==1.0e6)=max(grid(grid~=1.0e6)); grid=reshape(grid,ny,nx);
+
+colormap(flipud(jet));
 axes(handles.range_image_axis);
 imagesc(grid);
 axis('equal'); axis xy; axis off;
-title(handles.current_scanfilename);
+title(handles.current_scanfilename, 'Interpreter', 'none', 'Color', [0.9 0.9 0.9]);
 %colorbar
 
 % Draw a polygon and get its vertices
