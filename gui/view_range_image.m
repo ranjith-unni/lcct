@@ -527,7 +527,6 @@ function nearVal_update(hObject, ~)
     handles.nearVal = val;
     guidata(hObject, handles);
     draw_range_fig(hObject, [], handles);
-end
 
 function farVal_update(hObject, ~)
     handles = guidata(hObject);
@@ -536,4 +535,3 @@ function farVal_update(hObject, ~)
     handles.farVal = val;
     guidata(hObject, handles);
     draw_range_fig(hObject, [], handles);
-end
