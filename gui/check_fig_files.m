@@ -1,5 +1,5 @@
 % check_fig_files
-% Checks the status of the fig files in the package using matcat.
+% Checks the status of the fig files in the package using check_mat_integrity.
 % For some reason, the fig files somhow appear corrupt when viewed in
 % Windows when the original files were saved in Linux. Disturbing...
 

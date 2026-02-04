@@ -43,8 +43,23 @@ addpath('src');
 % [R, t] = ...
 ```
 
-### Running Tests
+### Running the GUI
 
+You can launch the modernized GUI directly from the terminal without entering the interactive Octave shell:
+
+```bash
+./run_lcct.sh
+```
+
+Alternatively, from within Octave/MATLAB:
+
+```matlab
+addpath('gui', 'src');
+lcct_gui;
+```
+
+### Running Tests
+To run the full test suite from the command line:
 You can run the unit tests in both MATLAB and Octave to verify the core mathematical functions.
 
 **From within MATLAB/Octave:**

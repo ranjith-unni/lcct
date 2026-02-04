@@ -180,6 +180,32 @@ if(handles.preview_nfiles)
     draw_range_fig(hObject, eventdata, handles);
 end
 
+% --- DARK THEME & STYLING FIXES (Added by Agent) ---
+bg_color = [0.15, 0.15, 0.15];
+fg_color = [0.9, 0.9, 0.9];
+set(hObject, 'Color', bg_color); % Figure background
+
+% Update all uicontrols
+h_ctrls = findall(hObject, 'Type', 'uicontrol');
+for i = 1:length(h_ctrls)
+    h = h_ctrls(i);
+    style = get(h, 'Style');
+    
+    % General Dark Theme
+    if ~strcmpi(style, 'pushbutton') % Octave buttons can be quirky with BG color
+        set(h, 'BackgroundColor', bg_color);
+    else
+         set(h, 'BackgroundColor', [0.25, 0.25, 0.25]);
+    end
+    set(h, 'ForegroundColor', fg_color);
+    
+    % Fix Slider Visibility (User requested to remove them)
+    if strcmpi(style, 'slider')
+        set(h, 'Visible', 'off');
+    end
+end
+% ---------------------------------------------------
+
 % Update handles structure
 guidata(hObject, handles);
 
@@ -200,19 +226,13 @@ varargout{2} = handles.user_selected_planes;
 
 %---------------------------------------------------------------------
 % --- Executes during object creation, after setting all properties.
+%---------------------------------------------------------------------
+% --- Executes during object creation, after setting all properties.
 function nearVal_slider_CreateFcn(hObject, eventdata, handles)
 % hObject    handle to nearVal_slider (see GCBO)
 % eventdata  reserved - to be defined in a future version of MATLAB
 % handles    empty - handles not created until after all CreateFcns called
-
-% Hint: slider controls usually have a light gray background, change
-%       'usewhitebg' to 0 to use default.  See ISPC and COMPUTER.
-usewhitebg = 1;
-if usewhitebg
-    set(hObject,'BackgroundColor',[.9 .9 .9]);
-else
-    set(hObject,'BackgroundColor',get(0,'defaultUicontrolBackgroundColor'));
-end
+% (Removed manual background setting to allow global theme override)
 
 
 %---------------------------------------------------------------------
@@ -249,19 +269,13 @@ end
 
 %---------------------------------------------------------------------
 % --- Executes during object creation, after setting all properties.
+%---------------------------------------------------------------------
+% --- Executes during object creation, after setting all properties.
 function farVal_slider_CreateFcn(hObject, eventdata, handles)
 % hObject    handle to farVal_slider (see GCBO)
 % eventdata  reserved - to be defined in a future version of MATLAB
 % handles    empty - handles not created until after all CreateFcns called
-
-% Hint: slider controls usually have a light gray background, change
-%       'usewhitebg' to 0 to use default.  See ISPC and COMPUTER.
-usewhitebg = 1;
-if usewhitebg
-    set(hObject,'BackgroundColor',[.9 .9 .9]);
-else
-    set(hObject,'BackgroundColor',get(0,'defaultUicontrolBackgroundColor'));
-end
+% (Removed manual background setting to allow global theme override)
 
 %---------------------------------------------------------------------
 % --- Executes on slider movement.
@@ -394,11 +408,8 @@ function nearVal_stext_etext_CreateFcn(hObject, eventdata, handles)
 
 % Hint: edit controls usually have a white background on Windows.
 %       See ISPC and COMPUTER.
-if ispc
-    set(hObject,'BackgroundColor','white');
-else
-    set(hObject,'BackgroundColor',get(0,'defaultUicontrolBackgroundColor'));
-end
+%       See ISPC and COMPUTER.
+set(hObject,'BackgroundColor', [0.15, 0.15, 0.15], 'ForegroundColor', [0.9, 0.9, 0.9]);
 
 
 

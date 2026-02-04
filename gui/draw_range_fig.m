@@ -80,7 +80,7 @@ axes(handles.range_image_axis);
 imagesc(grid);
 axis('equal');
 axis off;
-title(handles.current_scanfilename);
+title(handles.current_scanfilename, 'Interpreter', 'none', 'Color', [0.9 0.9 0.9]);
 %colorbar
 
 %disp('Checking for previous polygon');
