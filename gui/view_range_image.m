@@ -473,7 +473,7 @@ function select_plane_bn_Callback(hObject, eventdata, handles)
 
 % Disable other gui buttons to avoid handling unexpected user input
 set([ handles.nearVal_slider, handles.farVal_slider, handles.close_bn,...
-        handles.cancel_bn], 'Enable','Off');
+        handles.cancel_bn, handles.select_plane_bn], 'Enable','Off');
 % Check status of next and prev bns and see whether they are to be restored
 if(strcmp(get(handles.next_bn,'Enable'),'on'))
     set(handles.next_bn,'Enable','off');

@@ -115,10 +115,11 @@ fprintf(1,'Selected %d points\n',size(region,1));
 
 % Compute the 3d points corresponding to the vertices of the polygon
 vertices3d=[];
-for i=1:4
+% iterate through all but last point, since the last point is same as the
+% first
+for i=1:length(x_polygon)-1
     temp=[ix iy]-repmat([x_polygon(i) y_polygon(i)],size(ix,1),1);
     [m,j]=min(sum(temp.^2,2));
-    %[m,j]=min(sum((scanp-repmat([x_polygon(i) y_polygon(i)],size(scanp,1),1)).^2,2));
     vertices3d=[vertices3d; scan(j,:)];
 end
 

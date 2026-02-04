@@ -33,35 +33,40 @@ done=0;
 n_selected=0;
 crosses_h=1234.567; % some arbit number
 first=1;
-xlabel('left mouse=select, ESC=undo last selection, right mouse=finish');
+xlabel('Left Click: Select Point | ESC: Undo Last | ENTER: Finish');
 
 while (done==0)
-    [xc,yc,button]=ginput(1);
+    [xc,yc,button] = ginput(1);
     
+    if isempty(button) || button == 13 || button == 3
+        % ENTER key (13), empty (returned by ginput(1) for ENTER sometimes), or Right Click (3)
+        fprintf(1,'Ending selection\n');
+        done = 1;
+        if length(x) > 0
+            % Close polygon
+            x = [x; x(1)];
+            y = [y; y(1)];
+        end
+        continue;
+    end
+
     switch (button)
         case 1     % left button
             % Select point
-            fprintf(1,'Selected point (%.3f,%.3f)\n',xc,yc);
-            x=[x;xc];
-            y=[y;yc];
-            n_selected=n_selected+1;
+            fprintf(1,'Selected point (%.3f, %.3f)\n', xc, yc);
+            x = [x; xc];
+            y = [y; yc];
+            n_selected = n_selected + 1;
         case 27      % ESC key
             % Undo last point
-            if(n_selected > 0)
+            if n_selected > 0
                 fprintf(1,'Deleted last point\n');
-                x(end)=[];
-                y(end)=[];
-                n_selected=n_selected-1;
-            end
-        case 3      % Right mouse button
-            fprintf(1,'Ending\n');
-            done=1;
-            if(length(x)>0)
-                % Terminate
-                x=[x;x(1)];
-                y=[y;y(1)];
+                x(end) = [];
+                y(end) = [];
+                n_selected = n_selected - 1;
             end
         otherwise
+            % Ignore other keys
     end
     
     if(ishandle(crosses_h)) 
