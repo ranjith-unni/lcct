@@ -1,6 +1,6 @@
-function r = range(x)
-% RANGE Compute Euclidean distance (norm) of rows or vector
-%   R = RANGE(X)
+function r = l2norm(x)
+% L2NORM Compute Euclidean distance (norm) of rows or vector
+%   R = L2NORM(X)
 %   If X is a vector, returns its norm.
 %   If X is a matrix, returns a column vector of row norms.
 %

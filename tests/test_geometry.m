@@ -19,6 +19,12 @@ function test_geometry()
     
     assert(norm(q_orig - q_rec) < 1e-4, 'Quaternion round-trip failed');
     fprintf('  - Quaternion conversion: PASSED\n');
+
+    % Test 1b: Identity Quaternion
+    q_id = [1; 0; 0; 0];
+    R_id = quat2rot(q_id);
+    assert(norm(R_id - eye(3)) < 1e-10, 'Identity quaternion failed');
+    fprintf('  - Quaternion identity: PASSED\n');
     
     % Test 2: Rodrigues Vector to Matrix and back
     om_orig = [1.5708; 0; 0]; % 90 deg rotation around X
@@ -27,6 +33,20 @@ function test_geometry()
     
     assert(norm(om_orig - om_rec) < 1e-4, 'Rodrigues round-trip failed');
     fprintf('  - Rodrigues conversion: PASSED\n');
+    
+    % Test 2b: Rodrigues Small/Zero Angle
+    om_small = [1e-10; 0; 0];
+    R_small = rodrigues(om_small);
+    assert(norm(R_small - eye(3)) < 1e-9, 'Small angle Rodrigues failed');
+    fprintf('  - Rodrigues small angle: PASSED\n');
+
+    % Test 2c: Rodrigues 180 degree singularity
+    om_pi = [pi; 0; 0];
+    R_pi = rodrigues(om_pi);
+    om_pi_rec = rodrigues(R_pi);
+    % Check alignment rather than exact vector match due to ambiguity
+    assert(norm(cross(om_pi, om_pi_rec)) < 1e-4, 'Rodrigues 180 deg axis alignment failed');
+    fprintf('  - Rodrigues 180 deg singularity: PASSED\n');
     
     % Test 3: Rigid Motion
     X = [1 0 0; 0 1 0; 0 0 1]';

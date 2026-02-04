@@ -40,5 +40,35 @@ function test_stats()
     assert(norm(theta_r - expected_theta) < 0.1, 'Robust TLS failed');
     fprintf('  - Robust TLS: PASSED\n');
     
+    % Test 3: Tilted Plane
+    % Plane x + y + z = 1 -> Normal [1;1;1]/sqrt(3), alpha = 1/sqrt(3)
+    [xx, yy] = meshgrid(1:5, 1:5);
+    zz = 1 - xx - yy;
+    Z_tilt = [xx(:), yy(:), zz(:)];
+    [theta_t, alpha_t, ~] = tls(Z_tilt);
+    
+    expected_theta_t = [1; 1; 1] / sqrt(3);
+    expected_alpha_t = 1 / sqrt(3);
+    
+    if theta_t(1) < 0 || (abs(theta_t(1)) < 1e-10 && theta_t(2) < 0) % Canonical check
+       % Just dot product check is easier
+       if dot(theta_t, expected_theta_t) < 0
+           theta_t = -theta_t;
+           alpha_t = -alpha_t;
+       end
+    end
+    
+    assert(abs(dot(theta_t, expected_theta_t) - 1.0) < 1e-4, 'Tilted Plane Normal failed');
+    assert(abs(alpha_t - expected_alpha_t) < 1e-4, 'Tilted Plane Alpha failed');
+    fprintf('  - Tilted Plane TLS: PASSED\n');
+
+    % Test 4: l2norm (formerly range)
+    v = [3, 4];
+    assert(abs(l2norm(v) - 5) < 1e-10, 'l2norm vector failed');
+    M = [3, 4; 6, 8];
+    n_M = l2norm(M);
+    assert(norm(n_M - [5; 10]) < 1e-10, 'l2norm matrix failed');
+    fprintf('  - l2norm: PASSED\n');
+
     fprintf('All stats tests PASSED!\n');
 end
