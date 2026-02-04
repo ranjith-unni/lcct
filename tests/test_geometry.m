@@ -2,7 +2,10 @@ function test_geometry()
 % TEST_GEOMETRY Unit tests for geometry functions
     fprintf('Running geometry tests...\n');
     
-    addpath('../src');
+    if exist('quat2rot', 'file') ~= 2
+        addpath('../src');
+        addpath('src');
+    end
     
     % Test 1: Quaternion to Rotation and back
     q_orig = [0.7071; 0.7071; 0; 0]; % 90 deg rotation around X

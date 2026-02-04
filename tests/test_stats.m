@@ -2,7 +2,10 @@ function test_stats()
 % TEST_STATS Unit tests for statistical functions (TLS)
     fprintf('Running stats tests...\n');
     
-    addpath('../src');
+    if exist('tls', 'file') ~= 2
+        addpath('../src');
+        addpath('src');
+    end
     
     % Test 1: TLS Plane Fitting
     % Points on plane z = 5

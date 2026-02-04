@@ -37,15 +37,31 @@ addpath('src', 'gui');
 lasercamcalib;
 ```
 
-### Using the Library (Octave/CLI)
-
-Add the `src` folder to your path and use the core functions directly:
-
 ```matlab
 addpath('src');
 % Example: Estimate transformation between planes
 % [R, t] = ...
 ```
+
+### Running Tests
+
+You can run the unit tests in both MATLAB and Octave to verify the core mathematical functions.
+
+**From within MATLAB/Octave:**
+1. Navigate to the `tests/` directory.
+2. Execute the test scripts:
+   ```matlab
+   test_geometry;
+   test_stats;
+   ```
+
+**From the Project Root (Octave CLI):**
+```bash
+octave --path src:tests --eval "test_geometry; test_stats"
+```
+
+> [!NOTE]
+> If you get a "command not found" error (Exit Code 127), ensure that the Octave binary is in your system `PATH`. On macOS with Homebrew, this is typically `/opt/homebrew/bin/octave`.
 
 ## Documentation
 
