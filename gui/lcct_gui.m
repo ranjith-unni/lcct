@@ -333,16 +333,25 @@ function lcct_gui()
             % Mapping: state.user_selected_planes index corresponds to state.active_pairs index
             current_data = state.user_selected_planes;
             
-            [hFigViewer, result_data] = view_range_image(preview_filenames, 1, current_data, 1, 10);
+            % Clear any previous data in root appdata
+            if isappdata(0, 'lcct_user_selected_planes')
+                rmappdata(0, 'lcct_user_selected_planes');
+            end
             
-            % Wait for the viewer to close (it's modal-ish in flow if we wait, 
-            % but view_range_image seems to return handle immediately?)
-            % In lasercamcalib.m, it deletes h (handle) afterwards. 
-            % If view_range_image blocks, result_data is populated. 
-            % If it doesn't block (likely), we might need to handle the output differently.
-            % Looking at lasercamcalib.m: "[h, temp]=view_range_image... delete(h)... handles.user_selected_planes=temp"
-            % This implies view_range_image BLOCKS execution until done? 
-            % Let's assume it blocks for now because of uiwait inside it (standard for such tools).
+            % Call view_range_image - it stores result in root appdata
+            try
+                [hFigViewer, ~] = view_range_image(preview_filenames, 1, current_data, 1, 10);
+            catch
+                hFigViewer = view_range_image(preview_filenames, 1, current_data, 1, 10);
+            end
+            
+            % Retrieve data from root appdata (bypasses gui_mainfcn issues)
+            if isappdata(0, 'lcct_user_selected_planes')
+                result_data = getappdata(0, 'lcct_user_selected_planes');
+                rmappdata(0, 'lcct_user_selected_planes');
+            else
+                result_data = {};
+            end
             
             if ~isempty(result_data)
                 state.user_selected_planes = result_data;

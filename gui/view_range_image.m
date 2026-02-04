@@ -442,7 +442,9 @@ function close_bn_Callback(hObject, eventdata, handles)
 % eventdata  reserved - to be defined in a future version of MATLAB
 % handles    structure with handles and user data (see GUIDATA)
 
-% Store user_selected_planes in figure before resuming
+% Store user_selected_planes in ROOT appdata before resuming
+% This persists even if the figure is deleted and can be retrieved by caller
+setappdata(0, 'lcct_user_selected_planes', handles.user_selected_planes);
 setappdata(handles.view_range_figure, 'user_selected_planes', handles.user_selected_planes);
 uiresume;
 
