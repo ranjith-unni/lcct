@@ -137,10 +137,14 @@ end
 % Arg 3: Info about previously selected polygons for the files
 % This is considered optional only if we are in preview mode. Otherwise
 % previous selection info will be overwritten
-if(length(varargin)<3)
-    handles.user_selected_planes={};
+if(length(varargin)<3 || isempty(varargin{3}))
+    handles.user_selected_planes=cell(1,handles.preview_nfiles);
 else
     handles.user_selected_planes=varargin{3};
+    % Final check to ensure size matches current file list
+    if length(handles.user_selected_planes) < handles.preview_nfiles
+         handles.user_selected_planes{handles.preview_nfiles} = [];
+    end
 end
 
 % Arg 4: Distance to near clipping plane
@@ -239,7 +243,7 @@ function varargout = view_range_image_OutputFcn(hObject, eventdata, handles)
 % handles    structure with handles and user data (see GUIDATA)
 
 % Get default command line output from handles structure
-% Default values in case handles is lost
+% Default values in case handles is lost or state partially destroyed
 out1 = hObject;
 out2 = {};
 
@@ -252,9 +256,10 @@ if ~isempty(handles)
     end
 end
 
-varargout = cell(1, nargout);
-if nargout >= 1, varargout{1} = out1; end
-if nargout >= 2, varargout{2} = out2; end
+% Force at least 2 outputs to avoid "return list undefined" error in Octave
+varargout = cell(1, 2);
+varargout{1} = out1;
+varargout{2} = out2;
 
 %---------------------------------------------------------------------
 % --- Executes during object creation, after setting all properties.
