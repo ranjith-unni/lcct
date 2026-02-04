@@ -70,8 +70,7 @@ function view_range_image_OpeningFcn(hObject, eventdata, handles, varargin)
 
 % Choose default command line output for view_range_image
 handles.output = hObject;
-%handles.user_selected_planes={};
-%handles.output= 42;
+handles.user_selected_planes = {};
 
 % Input arguments:
 % preview_filenames{}
@@ -240,13 +239,22 @@ function varargout = view_range_image_OutputFcn(hObject, eventdata, handles)
 % handles    structure with handles and user data (see GUIDATA)
 
 % Get default command line output from handles structure
+% Default values in case handles is lost
+out1 = hObject;
+out2 = {};
+
+if ~isempty(handles)
+    if isfield(handles, 'output')
+        out1 = handles.output;
+    end
+    if isfield(handles, 'user_selected_planes')
+        out2 = handles.user_selected_planes;
+    end
+end
+
 varargout = cell(1, nargout);
-if nargout >= 1
-    varargout{1} = handles.output;
-end
-if nargout >= 2
-    varargout{2} = handles.user_selected_planes;
-end
+if nargout >= 1, varargout{1} = out1; end
+if nargout >= 2, varargout{2} = out2; end
 
 %---------------------------------------------------------------------
 % --- Executes during object creation, after setting all properties.
