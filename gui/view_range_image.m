@@ -52,8 +52,21 @@ if nargin & ischar(varargin{1})
     gui_State.gui_Callback = str2func(varargin{1});
 end
 
+% Call gui_mainfcn and then retrieve data from figure
 if nargout
     [varargout{1:nargout}] = gui_mainfcn(gui_State, varargin{:});
+    % After gui_mainfcn returns, retrieve stored data from figure
+    if nargout >= 1 && ishandle(varargout{1})
+        fig_handle = varargout{1};
+        if nargout >= 2
+            % Retrieve user_selected_planes from figure application data
+            if isappdata(fig_handle, 'user_selected_planes')
+                varargout{2} = getappdata(fig_handle, 'user_selected_planes');
+            else
+                varargout{2} = {};
+            end
+        end
+    end
 else
     gui_mainfcn(gui_State, varargin{:});
 end
@@ -247,23 +260,14 @@ function varargout = view_range_image_OutputFcn(hObject, eventdata, handles)
 % eventdata  reserved - to be defined in a future version of MATLAB
 % handles    structure with handles and user data (see GUIDATA)
 
-% Get default command line output from handles structure
-% Default values in case handles is lost or state partially destroyed
+% Return figure handle - data will be retrieved via getappdata in main function
 out1 = hObject;
-out2 = {};
-
-if ~isempty(handles)
-    if isfield(handles, 'output')
-        out1 = handles.output;
-    end
-    if isfield(handles, 'user_selected_planes')
-        out2 = handles.user_selected_planes;
-    end
+if ~isempty(handles) && isfield(handles, 'output')
+    out1 = handles.output;
 end
 
-% Robustly fill varargout to match requested nargout
-% FORCE exactly two outputs to prevent "undefined return list" errors in Octave
-varargout = {out1, out2};
+% Return empty for second output - actual data retrieved via getappdata
+varargout = {out1, {}};
 
 %---------------------------------------------------------------------
 % --- Executes during object creation, after setting all properties.
@@ -438,6 +442,8 @@ function close_bn_Callback(hObject, eventdata, handles)
 % eventdata  reserved - to be defined in a future version of MATLAB
 % handles    structure with handles and user data (see GUIDATA)
 
+% Store user_selected_planes in figure before resuming
+setappdata(handles.view_range_figure, 'user_selected_planes', handles.user_selected_planes);
 uiresume;
 
 %---------------------------------------------------------------------
