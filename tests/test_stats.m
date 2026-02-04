@@ -1,0 +1,41 @@
+function test_stats()
+% TEST_STATS Unit tests for statistical functions (TLS)
+    fprintf('Running stats tests...\n');
+    
+    addpath('../src');
+    
+    % Test 1: TLS Plane Fitting
+    % Points on plane z = 5
+    Z = [rand(10, 2), 5*ones(10, 1)];
+    [theta, alpha, e] = tls(Z);
+    
+    % Normal should be [0; 0; 1] and alpha should be 5
+    expected_theta = [0; 0; 1];
+    expected_alpha = 5;
+    
+    % Handle orientation ambiguity
+    if theta(3) < 0
+        theta = -theta;
+        alpha = -alpha;
+    end
+    
+    assert(norm(theta - expected_theta) < 1e-4, 'TLS normal estimation failed');
+    assert(abs(alpha - expected_alpha) < 1e-4, 'TLS alpha estimation failed');
+    assert(e < 1e-10, 'TLS error estimation failed');
+    fprintf('  - TLS plane fitting: PASSED\n');
+    
+    % Test 2: Robust TLS
+    % Add outliers to same plane
+    Z_robust = [Z; 10, 10, 20]; % Huge outlier
+    [theta_r, alpha_r, ~] = tls_robust(Z_robust, 100, 5);
+    
+    if theta_r(3) < 0
+        theta_r = -theta_r;
+        alpha_r = -alpha_r;
+    end
+    
+    assert(norm(theta_r - expected_theta) < 0.1, 'Robust TLS failed');
+    fprintf('  - Robust TLS: PASSED\n');
+    
+    fprintf('All stats tests PASSED!\n');
+end
