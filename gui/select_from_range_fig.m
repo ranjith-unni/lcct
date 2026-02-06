@@ -94,13 +94,19 @@ grid(ii)=min(grid(ii),scanp_y);
 
 % Set locations without data to maximum value
 grid=grid(:);
-grid(grid==1.0e6)=max(grid(grid~=1.0e6)); grid=reshape(grid,ny,nx);
+pts_idx = (grid ~= 1.0e6);
+if any(pts_idx)
+    grid(~pts_idx) = max(grid(pts_idx));
+end
+grid = reshape(grid, ny, nx);
 
 axes(handles.range_image_axis);
 imagesc(grid);
-colormap(gca, flipud(jet)); % Apply to current axes specifically
+colormap(gca, flipud(jet(64))); % Explicitly use 64 levels and flipud(jet)
+set(gca, 'CLimMode', 'auto'); % Ensure auto-scaling
 axis('equal'); axis xy; axis off;
-title(handles.current_scanfilename, 'Interpreter', 'none', 'Color', [0.9 0.9 0.9]);
+title(handles.current_scanfilename, 'Interpreter', 'none', 'Color', [1 1 1]);
+drawnow;
 %colorbar
 
 % Draw a polygon and get its vertices

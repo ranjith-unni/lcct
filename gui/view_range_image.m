@@ -52,21 +52,8 @@ if nargin & ischar(varargin{1})
     gui_State.gui_Callback = str2func(varargin{1});
 end
 
-% Call gui_mainfcn and then retrieve data from figure
 if nargout
     [varargout{1:nargout}] = gui_mainfcn(gui_State, varargin{:});
-    % After gui_mainfcn returns, retrieve stored data from figure
-    if nargout >= 1 && ishandle(varargout{1})
-        fig_handle = varargout{1};
-        if nargout >= 2
-            % Retrieve user_selected_planes from figure application data
-            if isappdata(fig_handle, 'user_selected_planes')
-                varargout{2} = getappdata(fig_handle, 'user_selected_planes');
-            else
-                varargout{2} = {};
-            end
-        end
-    end
 else
     gui_mainfcn(gui_State, varargin{:});
 end
@@ -161,6 +148,12 @@ else
          handles.user_selected_planes{handles.preview_nfiles} = [];
     end
 end
+
+% Initialize/Clear root appdata for this call
+if isappdata(0, 'lcct_user_selected_planes')
+    rmappdata(0, 'lcct_user_selected_planes');
+end
+setappdata(0, 'lcct_user_selected_planes', handles.user_selected_planes);
 
 % Arg 4: Distance to near clipping plane
 if(length(varargin)<4)
@@ -261,14 +254,8 @@ function varargout = view_range_image_OutputFcn(hObject, eventdata, handles)
 % eventdata  reserved - to be defined in a future version of MATLAB
 % handles    structure with handles and user data (see GUIDATA)
 
-% Return figure handle - data will be retrieved via getappdata in main function
-out1 = hObject;
-if ~isempty(handles) && isfield(handles, 'output')
-    out1 = handles.output;
-end
-
-% Return empty for second output - actual data retrieved via getappdata
-varargout = {out1, {}};
+% Get default command line output from handles structure
+varargout{1} = handles.output;
 
 %---------------------------------------------------------------------
 % --- Executes during object creation, after setting all properties.
@@ -443,14 +430,9 @@ function close_bn_Callback(hObject, eventdata, handles)
 % eventdata  reserved - to be defined in a future version of MATLAB
 % handles    structure with handles and user data (see GUIDATA)
 
-% Centralized save logic
+% Store current data in ROOT appdata before exiting
 if isfield(handles, 'user_selected_planes')
-    % Store user_selected_planes in ROOT appdata before resuming
-    % This persists even if the figure is deleted and can be retrieved by caller
     setappdata(0, 'lcct_user_selected_planes', handles.user_selected_planes);
-else
-    % Should not happen, but safety first
-    setappdata(0, 'lcct_user_selected_planes', cell(1, handles.preview_nfiles));
 end
 
 uiresume(handles.view_range_figure);
@@ -538,6 +520,7 @@ handles.user_selected_planes{handles.preview_file_num}...
         
 % Update handles structure
 guidata(hObject, handles);
+
 % Restore buttons
 if (restoreNextBnFlag)
     set(handles.next_bn,'Enable','on');
@@ -545,10 +528,10 @@ end
 if (restorePrevBnFlag)
     set(handles.prev_bn,'Enable','on');
 end
+
+% Re-enable all controls
 set([ handles.nearVal_slider, handles.farVal_slider, handles.close_bn,...
-        handles.cancel_bn, handles.select_plane_bn], 'Enable','On');
-set([ handles.nearVal_slider, handles.farVal_slider, handles.close_bn,...
-        handles.cancel_bn, handles.select_plane_bn], 'Enable','On');
+        handles.cancel_bn, handles.select_plane_bn], 'Enable','on');
 
 %---------------------------------------------------------------------
 % --- Executes on button press in cancel_bn.

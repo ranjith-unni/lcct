@@ -101,7 +101,7 @@ function lcct_gui()
 
     % Helper to update status
     function update_status(msg)
-        if ishandle(status_text)
+        if ishandle(hFig) && ishandle(status_text)
             set(status_text, 'String', msg);
             drawnow;
         end
@@ -335,22 +335,14 @@ function lcct_gui()
             % Mapping: state.user_selected_planes index corresponds to state.active_pairs index
             current_data = state.user_selected_planes;
             
-            % Clear any previous data in root appdata
-            if isappdata(0, 'lcct_user_selected_planes')
-                rmappdata(0, 'lcct_user_selected_planes');
-            end
+            % Call view_range_image (now only returns fig handle)
+            hViewer = view_range_image(preview_filenames, 1, current_data, 1, 10);
             
-            % Call view_range_image - it stores result in root appdata
-            try
-                [hFigViewer, ~] = view_range_image(preview_filenames, 1, current_data, 1, 10);
-            catch
-                hFigViewer = view_range_image(preview_filenames, 1, current_data, 1, 10);
-            end
-            
-            % Retrieve data from root appdata (bypasses gui_mainfcn issues)
+            % Retrieve result from ROOT appdata (set by view_range_image on close)
             if isappdata(0, 'lcct_user_selected_planes')
                 result_data = getappdata(0, 'lcct_user_selected_planes');
-                rmappdata(0, 'lcct_user_selected_planes');
+                % We keep it in root appdata for safety, or clear it if we want to be strict
+                % rmappdata(0, 'lcct_user_selected_planes'); 
             else
                 result_data = {};
             end
@@ -367,10 +359,10 @@ function lcct_gui()
                 update_status('Plane selection cancelled.');
             end
             
-            if ishandle(hFigViewer), delete(hFigViewer); end
+            if ishandle(hViewer), delete(hViewer); end
             
         catch e
-            disp(e.message);
+            fprintf(2, 'Error in plane selection: %s\n', e.message);
             update_status('Error in plane selection.');
         end
     end
@@ -726,19 +718,25 @@ function lcct_gui()
 
     function close_callback(~, ~)
         try
-            % Prevent recursive triggering
-            if ishandle(hFig)
-                set(hFig, 'CloseRequestFcn', 'closereq');
+            % Clean up global state
+            if isappdata(0, 'lcct_user_selected_planes')
+                rmappdata(0, 'lcct_user_selected_planes');
             end
             
-            % Force close all windows
+            % Force close all tool windows first, then main
             figs = findall(0, 'Type', 'figure');
-            delete(figs);
+            for i = 1:length(figs)
+                if figs(i) ~= hFig && ishandle(figs(i))
+                    delete(figs(i));
+                end
+            end
             
-            % Force complete exit if running standalone (optional check)
-            % exit; 
+            if ishandle(hFig)
+                delete(hFig);
+            end
         catch
-            delete(gcf);
+            % Fallback
+            close all;
         end
     end
 
