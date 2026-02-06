@@ -1,0 +1,18 @@
+# Octave/Matlab
+*.asv
+*.m~
+*.mat
+!examples/*.mat
+
+# Temporary Viewer Files
+_lcct_viewer_temp.html
+
+# Generated Results
+*_calib_1.m
+*_calib_2.m
+*_comment.txt
+rgbScan.wrl
+
+# System/OS
+.DS_Store
+Thumbs.db

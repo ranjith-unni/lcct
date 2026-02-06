@@ -10,6 +10,7 @@ function lcct_gui()
     theme.text_color = [0.9, 0.9, 0.9];       % Light text
     theme.btn_bg = [0.3, 0.3, 0.3];           % Button background
     theme.btn_fg = [1.0, 1.0, 1.0];           % Button text (white)
+    theme.btn_fg_off = [0.5, 0.5, 0.5];       % Muted text for disabled buttons
     theme.font_name = 'Helvetica';            % Clean font
     theme.font_size = 10;
     theme.title_size = 12;
@@ -48,15 +49,52 @@ function lcct_gui()
     % Helper to create styled buttons
     function h = create_button(parent, text, y_pos, callback, enable)
         if nargin < 5, enable = 'on'; end
+        
+        % Determine initial visual state
+        is_disabled = strcmpi(enable, 'off');
+        fg_color = theme.btn_fg;
+        current_cb = callback;
+        
+        if is_disabled
+            fg_color = theme.btn_fg_off;
+            current_cb = @(~,~) []; % No-op
+        end
+        
+        % We ALWAYS keep 'Enable' to 'on' to preserve our custom colors.
+        % We simulate disabling by swapping the callback and changing colors.
         h = uicontrol(parent, 'Style', 'pushbutton', ...
             'String', text, ...
             'Position', [margin, y_pos, btn_width, btn_height], ...
             'BackgroundColor', theme.btn_bg, ...
-            'ForegroundColor', theme.btn_fg, ...
+            'ForegroundColor', fg_color, ...
             'FontName', theme.font_name, ...
             'FontSize', theme.font_size, ...
-            'Enable', enable, ...
-            'Callback', callback);
+            'Enable', 'on', ... 
+            'Callback', current_cb);
+            
+        % Store the actual callback so we can restore it later
+        set(h, 'UserData', struct('Callback', callback));
+    end
+
+    % Helper to manage button state and appearance
+    function set_btn_state(hBtn, state)
+        if ~ishandle(hBtn), return; end
+        
+        ud = get(hBtn, 'UserData');
+        if isempty(ud) || ~isfield(ud, 'Callback')
+             % Fallback if something weird happens (shouldn't)
+             set(hBtn, 'Enable', state);
+             return; 
+        end
+        
+        % Simulated disable
+        if strcmpi(state, 'on')
+            set(hBtn, 'ForegroundColor', theme.btn_fg, ...
+                      'Callback', ud.Callback);
+        else
+            set(hBtn, 'ForegroundColor', theme.btn_fg_off, ...
+                      'Callback', @(~,~) []);
+        end
     end
 
     % Helper to create section headers
@@ -115,9 +153,9 @@ function lcct_gui()
     current_y = current_y - btn_height - spacing;
 
     % 2. Data Selection Group
-    current_y = current_y - 15;
+    % Removed extra spacing
     create_header(hFig, '2. Data Management', current_y);
-    current_y = current_y - 30; % Increased spacing below header
+    current_y = current_y - 30; % Spacing below header
     
     btn_search_scans = create_button(hFig, 'Search / Add Scans', current_y, @search_scans_callback, 'off');
     current_y = current_y - btn_height - spacing;
@@ -129,9 +167,9 @@ function lcct_gui()
     current_y = current_y - btn_height - spacing;
 
     % 3. Extraction & Calibration Group
-    current_y = current_y - 15;
+    % Removed extra spacing
     create_header(hFig, '3. Calibration', current_y);
-    current_y = current_y - 30; % Increased spacing below header
+    current_y = current_y - 30; % Spacing below header
 
     btn_select_planes = create_button(hFig, 'Select Planes', current_y, @select_planes_callback, 'off');
     current_y = current_y - btn_height - spacing;
@@ -139,12 +177,14 @@ function lcct_gui()
     btn_calibrate = create_button(hFig, 'Run Calibration', current_y, @calibrate_callback, 'off');
     current_y = current_y - btn_height - spacing;
 
+    btn_save = create_button(hFig, 'Save Results', current_y, @save_callback, 'off');
+    current_y = current_y - btn_height - spacing;
+
     % 4. Results Group
-    current_y = current_y + 15; % Shifted up to increase space below
-    create_header(hFig, '4. Results', current_y);
+    create_header(hFig, '4. Visualize Results', current_y);
     current_y = current_y - 30; 
 
-    btn_save = create_button(hFig, 'Save Results', current_y, @save_callback, 'off');
+    btn_load_extrinsic = create_button(hFig, 'Select Extrinsic Calibration file', current_y, @load_extrinsic_callback, 'on');
     current_y = current_y - btn_height - spacing;
 
     btn_colorize = create_button(hFig, 'Colorize Scan (VRML)', current_y, @colorize_callback, 'off');
@@ -193,8 +233,8 @@ function lcct_gui()
             update_status(['Loaded: ' file]);
             
             % Enable next steps
-            set(btn_search_scans, 'Enable', 'on');
-            set(btn_list_active, 'Enable', 'on');
+            set_btn_state(btn_search_scans, 'on');
+            set_btn_state(btn_list_active, 'on');
             
         catch
             update_status('Error loading file. See console.');
@@ -278,8 +318,8 @@ function lcct_gui()
             update_status('Found files, but none match active calib images.');
         else
             update_status(sprintf('Found %d match(es). Ready to preview.', length(state.active_pairs)));
-            set(btn_preview, 'Enable', 'on');
-            set(btn_select_planes, 'Enable', 'on');
+            set_btn_state(btn_preview, 'on');
+            set_btn_state(btn_select_planes, 'on');
         end
     end
 
@@ -357,7 +397,7 @@ function lcct_gui()
                 num_total = length(result_data);
                 update_status(sprintf('Plane selection saved: %d of %d scans.', num_selected, num_total));
                 drawnow; % Force update
-                set(btn_calibrate, 'Enable', 'on');
+                set_btn_state(btn_calibrate, 'on');
             else
                 update_status('Plane selection cancelled.');
             end
@@ -492,8 +532,8 @@ function lcct_gui()
              state.user_saved_results = 0;
              
              update_status(sprintf('Calibration Done! RMS: %.4f', final_cost));
-             set(btn_save, 'Enable', 'on');
-             set(btn_colorize, 'Enable', 'on');
+             set_btn_state(btn_save, 'on');
+             set_btn_state(btn_colorize, 'on');
              
          catch e
              create_dialog('Calibration Error', e.message, 'info');
@@ -537,6 +577,48 @@ function lcct_gui()
             cost = cost + mean(dists.^2);
         end
         cost = sqrt(cost / length(n_planePoints));
+    end
+
+    function load_extrinsic_callback(~, ~)
+        [file, path] = uigetfile('*.m', 'Select Extrinsic Calibration File');
+        if isequal(file, 0)
+            return;
+        end
+        
+        try
+            filepath = fullfile(path, file);
+            % Determine if file defines R and t
+            % We use run() but ensure we capture variables.
+            % Since run() executes in caller workspace if it's a script, 
+            % but we are in a nested function. run() might be tricky.
+            % Safest is to read and eval.
+            fid = fopen(filepath, 'rt');
+            script_content = fread(fid, Inf, 'uint8=>char')';
+            fclose(fid);
+            
+            % Clear R and t just in case
+            clear R t;
+            
+            % Evaluate in current scope
+            eval(script_content);
+            
+            if exist('R', 'var') && exist('t', 'var')
+                state.R2 = R;
+                state.t2 = t;
+                % Assuming single stage or final result
+                state.R1 = R; % Fallback
+                state.t1 = t;
+                
+                update_status(['Loaded Extrinsics: ' file]);
+                set_btn_state(btn_colorize, 'on');
+                set_btn_state(btn_save, 'on'); % Allow saving again or re-saving
+            else
+                update_status('Error: File did not define R and t.');
+            end
+        catch e
+            update_status('Error loading file.');
+            disp(e.message);
+        end
     end
 
     function save_callback(~, ~)
@@ -731,7 +813,9 @@ function lcct_gui()
     end
 
     function about_callback(~, ~)
-        msg = {'LCCT Modernized', ' ', 'Original by Ranjith Unnikrishnan', 'Modernized for Octave/Matlab', '(c) 2026'};
+        msg = {'LCCT Modernized', ' ', 'Original by Ranjith Unnikrishnan', ...
+               'Original project page:', 'https://www.cs.cmu.edu/~ranjith/lcct.html', ...
+               ' ', 'Modernized for Octave/Matlab', '(c) 2026'};
         create_dialog('About LCCT', msg);
     end
 

@@ -1,25 +1,19 @@
 # Laser-Camera Calibration Toolbox (LCCT)
 
-A GNU Octave/MATLAB toolbox for calibrating the geometric transformation between a laser range finder and a camera.
+A modernized GNU Octave/MATLAB toolbox for calibrating the geometric transformation between a laser range finder and a camera.
 
 ## Overview
 
-The Laser-Camera Calibration Toolbox (LCCT) provides tools and a graphical user interface (GUI) to determine the rotation and translation between a laser scanner and a camera. This is essential for sensor fusion applications, such as colorizing point clouds or projecting 3D data into 2D images.
+The Laser-Camera Calibration Toolbox (LCCT) provides a streamlined graphical user interface (GUI) to determine the rotation and translation between a laser scanner and a camera. This is essential for sensor fusion applications, such as colorizing point clouds or projecting 3D data into 2D images.
 
 ## Features
 
 - **Robust Calibration**: Uses staged optimization for stable extrinsic parameter estimation.
-- **Support for GNU Octave & MATLAB**: Core logic is compatible with both environments.
-- **Modern GUI & CLI**: Graphical interface for interactive calibration and CLI for automated workflows.
-- **Visual Verification**: Tools to project laser points into images and generate VRML point clouds.
-
-## Project Structure
-
-- `src/`: Core mathematical and utility functions.
-- `gui/`: Graphical User Interface files.
-- `examples/`: Sample data and reference calibration results.
-- `doc/`: Technical documentation and methodology reports.
-- `tests/`: Unit tests for core functions.
+- **First-Class GNU Octave Support**: Fully compatible with Octave 6.0+ via a dedicated headless launcher.
+- **Modernized Programmatic GUI**: A new, responsive interface built without legacy `.fig` dependencies.
+- **Improved 3D Viewer**: Integrated WebGL-based VRML/X3D viewer for inspecting results with high-definition point clouds.
+- **Dynamic Normalization**: Automatic centering and orientation of point clouds for easier inspection.
+- **Extrinsic Loader**: Load previously saved calibration results directly into the visualizer.
 
 ## Getting Started
 
@@ -28,64 +22,64 @@ The Laser-Camera Calibration Toolbox (LCCT) provides tools and a graphical user 
 - **GNU Octave** (6.0 or later) OR **MATLAB** (R2020a or later recommended).
 - **Camera Calibration Toolbox**:
   - For **Octave**: [camera_calibration_toolbox_octave](https://github.com/nghiaho12/camera_calibration_toolbox_octave) (Required).
-  - For **MATLAB**: [Original Camera Calibration Toolbox](https://robots.stanford.edu/cs223b04/JeanYvesCalib/) (Required for some projections).
+  - For **MATLAB**: [Original Camera Calibration Toolbox](https://robots.stanford.edu/cs223b04/JeanYvesCalib/)
 
 ### Running the GUI
 
-The recommended way to launch the GUI is via the provided shell script, which works with Octave:
+The recommended entry point is the provided shell script:
 
 ```bash
 ./run_lcct.sh
 ```
 
-Alternatively, you can run it from within the Octave or MATLAB shell:
+Alternatively, launch from within Octave or MATLAB:
 
 ```matlab
 addpath('gui', 'src');
 lcct_gui;
 ```
 
-### Scripting and CLI Usage
+---
 
-To use the core logic in your own scripts:
+## User Instructions
 
-```matlab
-addpath('src');
-% Example: Estimate transformation between planes
-% [R, t] = ...
-```
+The GUI is organized into four main sections:
 
-### Running Tests
-To run the full test suite from the command line:
-You can run the unit tests in both MATLAB and Octave to verify the core mathematical functions.
+### 1. Configuration
+- **Select Camera Calib File**: Load a `.mat` file containing your camera's intrinsic calibration (focal length, principal point, distortion). This is typically generated using the MCCT (Multi-Camera Calibration Toolbox) or standard Camera Calibration Toolbox.
 
-**From within MATLAB/Octave:**
-1. Navigate to the `tests/` directory.
-2. Execute the test scripts:
-   ```matlab
-   test_geometry;
-   test_stats;
-   ```
+### 2. Data Management
+- **Search / Add Scans**: Select a scan file in your data directory. The toolbox will automatically identify matching range/image pairs based on the filename patterns.
+- **Preview Scans**: Quickly cycle through your range images to verify data quality.
 
-**From the Project Root (Octave CLI):**
-```bash
-octave --path src:tests --eval "test_geometry; test_stats"
-```
+### 3. Calibration
+- **Select Planes**: The core interaction step. For each scan, use the mouse to define a polygon around a flat calibration target (e.g., a checkerboard background).
+    - **Left Click**: Add polygon vertex.
+    - **ESC**: Undo last vertex.
+    - **ENTER**: Finalize polygon for that scan.
+- **Run Calibration**: Executes the two-stage optimization. Requires at least one labeled plane, but 10 or more are recommended for high precision.
+- **Save Results**: Export the resulting transformation ($R$ and $t$) to MATLAB scripts (`_calib_1.m`, `_calib_2.m`) and a comment log.
 
-> [!NOTE]
-> If you get a "command not found" error (Exit Code 127), ensure that the Octave binary is in your system `PATH`. On macOS with Homebrew, this is typically `/opt/homebrew/bin/octave`.
+### 4. Visualize Results
+- **Select Extrinsic Calibration file**: Load a previously saved `_calib_2.m` file to skip the calibration step and go straight to visualization.
+- **Colorize Scan (VRML)**: Project a range scan into its corresponding color image to generate a colorized 3D point cloud (`rgbScan.wrl`).
+- **View WRL File**: Open any VRML file in the interactive 3D viewer. The viewer includes automatic normalization to ensure the scan is centered and upright.
 
-## Documentation
+---
 
-For a detailed explanation of the calibration methodology, see [lcct_techreport.pdf](doc/lcct_techreport.pdf).
+## Project Structure
+
+- `src/`: Core mathematical and utility functions (TLS, geometry, VRML generation).
+- `gui/`: Modernized UI components and 3D viewer logic.
+- `examples/`: Sample data and reference calibration results.
+- `tests/`: Robust unit tests for core functionality.
+
+## Credits
+
+- **Original Author**: Ranjith Unnikrishnan (Carnegie Mellon University, 2005)
+- **Original Project Page**: [https://www.cs.cmu.edu/~ranjith/lcct.html](https://www.cs.cmu.edu/~ranjith/lcct.html)
+- **Modernization**: 2026 Refactor for Octave compatibility and enhanced UX.
 
 ## License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## Credits
-
-Original Author: **Ranjith Unnikrishnan**
-Carnegie Mellon University, Vision and Mobile Robotics Laboratory
-Original Version: 2005
-Modernized Version: 2026
