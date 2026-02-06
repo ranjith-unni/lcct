@@ -140,9 +140,9 @@ function lcct_gui()
     current_y = current_y - btn_height - spacing;
 
     % 4. Results Group
-    current_y = current_y - 15;
+    current_y = current_y + 15; % Shifted up to increase space below
     create_header(hFig, '4. Results', current_y);
-    current_y = current_y - 30; % Increased spacing below header
+    current_y = current_y - 30; 
 
     btn_save = create_button(hFig, 'Save Results', current_y, @save_callback, 'off');
     current_y = current_y - btn_height - spacing;
@@ -150,8 +150,11 @@ function lcct_gui()
     btn_colorize = create_button(hFig, 'Colorize Scan (VRML)', current_y, @colorize_callback, 'off');
     current_y = current_y - btn_height - spacing;
 
+    btn_view_wrl = create_button(hFig, 'View WRL File', current_y, @view_wrl_manual_callback);
+    % (Space before footer)
+    
     % Footer
-    current_y = 20;
+    current_y = 10;
     create_button(hFig, 'About', current_y, @about_callback);
     % Adjust About button width
     h = findall(hFig, 'String', 'About');
@@ -368,123 +371,97 @@ function lcct_gui()
     end
 
     function calibrate_callback(~, ~)
-         if isempty(state.active_pairs) || all(cellfun(@isempty, state.user_selected_planes))
-             update_status('Complete plane selection first.');
+         % Identify indices with non-empty planes
+         valid_plane_indices = find(~cellfun(@isempty, state.user_selected_planes));
+         
+         if isempty(valid_plane_indices)
+             update_status('Error: Select at least one plane first.');
+             create_dialog('Calibration Error', 'You must select at least one plane before running calibration.', 'info');
              return;
+         end
+         
+         % Check for low accuracy warning (< 5 planes)
+         num_planes = length(valid_plane_indices);
+         if num_planes < 5
+             msg = {sprintf('Low Accuracy Warning: Only %d planes labeled.', num_planes), ...
+                    'We recommend at least 10 planes for reliable results.', ...
+                    '', 'Do you want to proceed with calibration anyway?'};
+             proceed = create_dialog('Accuracy Warning', msg, 'choice');
+             if ~proceed
+                 update_status('Calibration cancelled by user.');
+                 return;
+             end
          end
          
          update_status('Running Calibration...');
          drawnow;
 
          try
-             % 1. Extract Camera Planes
+             % 1. Extract Camera and Laser Planes
              thetac = []; alphac = [];
-             for k = 1:length(state.active_pairs)
-                 pair_idx = state.active_pairs(k);
+             thetal = []; alphal = [];
+             planePoints = []; % All inlier points concatenated for Stage II
+             n_planePoints = [];
+
+             for i = 1:length(valid_plane_indices)
+                 idx = valid_plane_indices(i);
+                 pair_idx = state.active_pairs(idx);
                  
-                 % Find matching index in camcalibparams
-                 % camcalibparams.active_images is boolean array corresponding to image_numbers
-                 % We need to find the linear index in active_images that corresponds to this pair_idx
-                 % Actually, lasercamcalib logic:
-                 % arrayPos=find(handles.active_image_numbers==handles.ind_active_pairs(i));
-                 % Rname = ... ind_active(arrayPos)
-                 
-                 % Let's simplify: loop through INDICES of active_pairs
-                 % state.active_image_numbers corresponds 1:1 to state.camcalibparams.ind_active (usually)
-                 % Checking lasercamcalib.m again:
-                 % handles.active_image_numbers = sort(handles.camcalibparams.image_numbers(find(handles.camcalibparams.active_images)))
-                 % handles.ind_active_pairs are subset of this.
-                 
-                 % We need to find the index 'calib_idx' such that
-                 % state.camcalibparams.active_images(calib_idx) is true AND
-                 % state.camcalibparams.image_numbers(calib_idx) == pair_idx.
-                 
-                 % However, MCCT usually creates variables Rc_N, Tc_N where N is the index in the active list?
-                 % Looking at lasercamcalib L437: "ind_active(arrayPos)"
-                 
-                 % Let's assume standard MCCT structure:
-                 % Rc_1, Tc_1, etc. where indices map to the active images.
-                 % We need to find which 'index' in the Active set corresponds to pair_idx.
-                 
-                 % Let's use the same logic as lasercamcalib to be safe:
+                 % --- 1a. Camera Data ---
                  active_img_idx = find(state.active_image_numbers == pair_idx);
-                 if isempty(active_img_idx)
-                     error('Could not map scan index %d to active camera images.', pair_idx);
-                 end
-                 
-                 % The actual variable suffix in MCCT (e.g. Rc_3) depends on how it was saved.
-                 % lasercamcalib uses: int2str(handles.camcalibparams.ind_active(arrayPos))
-                 % So we need state.camcalibparams.ind_active
-                 
-                 if ~isfield(state.camcalibparams, 'ind_active')
-                     % Fallback for older/newer MCCT versions?
-                     % Try to construct variable name directly if ind_active missing?
-                     % Let's hope ind_active exists.
-                     error('Camera calibration file missing "ind_active".');
+                 if isempty(active_img_idx) || ~isfield(state.camcalibparams, 'ind_active')
+                     continue;
                  end
                  
                  mcct_idx = state.camcalibparams.ind_active(active_img_idx);
-                 
                  Rname = ['Rc_', num2str(mcct_idx)];
                  Tname = ['Tc_', num2str(mcct_idx)];
                  
                  if ~isfield(state.camcalibparams, Rname)
-                      error('Missing variable %s in calibration file.', Rname);
+                      continue;
                  end
                  
-                 R = state.camcalibparams.(Rname);
-                 T = state.camcalibparams.(Tname);
+                 R_cam = state.camcalibparams.(Rname);
+                 T_cam = state.camcalibparams.(Tname);
                  
-                 theta = R(:,3); 
-                 alpha = T' * theta;
-                 
-                 if alpha < 0
-                     theta = -theta; alpha = -alpha;
+                 theta_c = R_cam(:,3); 
+                 alpha_c = T_cam' * theta_c;
+                 if alpha_c < 0
+                     theta_c = -theta_c; alpha_c = -alpha_c;
                  end
-                 thetac = [thetac theta];
-                 alphac = [alphac alpha];
+                 
+                 % Store camera params (convert mm to m)
+                 thetac = [thetac theta_c];
+                 alphac = [alphac alpha_c * 1e-3];
+                 
+                 % --- 1b. Laser Data ---
+                 plane_data = state.user_selected_planes{idx};
+                 thetal = [thetal plane_data.theta];
+                 alphal = [alphal plane_data.alpha];
+                 planePoints = [planePoints; plane_data.inliers];
+                 n_planePoints = [n_planePoints; size(plane_data.inliers, 1)];
              end
              
-             % Convert mm to meters (LCCT convention)
-             alphac = alphac * 1.0e-3;
-             
-             % 2. Extract Laser Planes
-             thetal = []; alphal = [];
-             planePoints = [];
-             n_planePoints = [];
-             
-             for k = 1:length(state.active_pairs)
-                 % Selected planes are stored in cell array corresponding to active_pairs
-                 p = state.user_selected_planes{k};
-                 if isempty(p)
-                     error('Missing plane data for scan %d.', state.active_pairs(k));
-                 end
-                 
-                 thetal = [thetal p.theta];
-                 alphal = [alphal p.alpha];
-                 planePoints = [planePoints; p.inliers];
-                 n_planePoints = [n_planePoints; size(p.inliers, 1)];
+             if isempty(thetac)
+                 error('Could not extract any valid camera planes for the selected scans.');
              end
              
-             % 3. Stage I: Closed Form (Translation)
+             % 2. Stage I: Closed Form (Translation)
              t1 = zeros(3,1);
-             % t_est = inv(thetac*thetac')*thetac*(alphac-alphal)'; 
-             % Better use backslash for numerical stability
-             t_est = (thetac * thetac') \ (thetac * (alphac - alphal)');
+             % t_est = (thetac * thetac') \ (thetac * (alphac - alphal)');
+             % Use pinv or lscov for better stability if number of planes is small
+             t_est = pinv(thetac * thetac') * (thetac * (alphac - alphal)');
              t1 = t1 + t_est;
              
              update_status('Stage I complete. Optimizing rotation...');
              drawnow;
              
-             % 4. Rotation Optimization (SVD)
-             % Minimize angular difference between normals
+             % 3. Rotation Optimization (SVD)
              [U, ~, V] = svd(thetal * thetac');
              R1 = V * U';
              
              if det(R1) < 0
-                 % Reflection handling
                  R1 = V * diag([1 1 -1]) * U';
-                 disp('Warning: Fixed reflection in rotation matrix.');
              end
              
              % 5. Stage II: Non-Linear Optimization
@@ -519,7 +496,7 @@ function lcct_gui()
              set(btn_colorize, 'Enable', 'on');
              
          catch e
-             errordlg(e.message, 'Calibration Error');
+             create_dialog('Calibration Error', e.message, 'info');
              update_status('Calibration Failed.');
              disp(e.stack(1)); 
          end
@@ -568,7 +545,8 @@ function lcct_gui()
             return;
         end
         
-        prompt = {'Enter name tag for calibration file:', 'Enter optional comment:'};
+        % 1. Get initial details via inputdlg
+        prompt = {'Enter base tag for calibration:', 'Enter optional comment:'};
         dlgtitle = 'Save Calibration';
         dims = [1, 50; 1, 50];
         definput = {'my_calibration', ''};
@@ -582,21 +560,56 @@ function lcct_gui()
         tag = answer{1};
         comment = answer{2};
         
+        % 2. Select Directory and Base Filename via uiputfile
+        [selFile, selPath] = uiputfile('*.m', 'Save Calibration Result As', [tag '.m']);
+        if isequal(selFile, 0)
+            update_status('Save cancelled.');
+            return;
+        end
+        
+        % Strip extension from selected filename for base
+        [~, baseName, ~] = fileparts(selFile);
+        fullBase = fullfile(selPath, baseName);
+        
+        % 3. Construct file paths
+        f1 = [fullBase '_calib_1.m'];
+        f2 = [fullBase '_calib_2.m'];
+        fTxt = [fullBase '_comment.txt'];
+        
+        % 4. Overwrite Check (Themed)
+        if exist(f1, 'file') || exist(f2, 'file') || exist(fTxt, 'file')
+            msg = {'One or more files already exist.', 'Do you want to overwrite them?'};
+            proceed = create_dialog('Confirm Overwrite', msg, 'choice');
+            if ~proceed
+                update_status('Save aborted to protect existing files.');
+                return;
+            end
+        end
+        
         try
-            % Save Stage 1
-            filename1 = [tag '_calib_1.m'];
-            save_calib_file(filename1, state.t1, state.R1, comment, 'I optim stage');
+            % 5. Save Files
+            save_calib_file(f1, state.t1, state.R1, comment, 'I optim stage');
+            save_calib_file(f2, state.t2, state.R2, comment, 'II optim stages');
             
-            % Save Stage 2
-            filename2 = [tag '_calib_2.m'];
-            save_calib_file(filename2, state.t2, state.R2, comment, 'II optim stages');
+            % Save comment separately if provided
+            if ~isempty(comment)
+                fid = fopen(fTxt, 'wt');
+                fprintf(fid, 'Calibration Comment (%s)\n', datestr(now));
+                fprintf(fid, '----------------------------------\n');
+                fprintf(fid, '%s\n', comment);
+                fclose(fid);
+            end
             
-            update_status(['Saved ' filename1 ' & ' filename2]);
+            % 6. Update Status (Fixing the cumulative message bug)
+            msgS = sprintf('Saved: %s_calib_1/2.m', baseName);
+            if ~isempty(comment), msgS = [msgS ' & ' baseName '_comment.txt']; end
+            update_status(msgS);
+            
             state.user_saved_results = 1;
-            
+
         catch e
-            errordlg(e.message, 'Save Error');
-            disp(e.stack(1));
+             create_dialog('Save Error', e.message, 'info');
+             disp(e.stack(1));
         end
     end
     
@@ -626,7 +639,7 @@ function lcct_gui()
         end
         
         if isempty(which('project_points2'))
-            errordlg('Function project_points2 not found. Please add the Camera Calibration Toolbox to your path.', 'Missing Dependency');
+            create_dialog('Missing Dependency', 'Function project_points2 not found. Please add the Camera Calibration Toolbox to your path.', 'info');
             return;
         end
         
@@ -702,10 +715,16 @@ function lcct_gui()
             
             elapsed = toc;
             update_status(sprintf('Done! Saved %s (%.1fs)', output_file, elapsed));
-            msgbox(['Colorized VRML saved to: ' fullfile(pwd, output_file)], 'Success');
+            
+            % 3D Viewer Prompt
+            msg = {'Colorized VRML saved successfully.', '', 'Would you like to open it in the interactive 3D viewer?'};
+            view_now = create_dialog('Colorize Success', msg, 'choice');
+            if view_now
+                view_wrl(output_file);
+            end
             
         catch e
-            errordlg(e.message, 'Colorize Error');
+            create_dialog('Colorize Error', e.message, 'info');
             update_status('Colorize Failed.');
             disp(e.stack(1));
         end
@@ -741,35 +760,81 @@ function lcct_gui()
     end
 
     % -- Custom Themed Dialog --
-    function create_dialog(titleStr, msgStr)
+    function choice = create_dialog(titleStr, msgStr, mode)
+        % mode: 'info' (default) or 'choice'
+        if nargin < 3, mode = 'info'; end
+        
+        choice = false; % Default response
+        
         d = dialog('Name', titleStr, ...
                    'Color', theme.bg_color, ...
                    'Units', 'pixels', ...
-                   'Position', [300, 300, 500, 150], ...
+                   'Position', [300, 300, 500, 180], ...
                    'WindowStyle', 'modal');
         
         % Message
         uicontrol(d, 'Style', 'text', ...
                   'String', msgStr, ...
                   'Units', 'normalized', ...
-                  'Position', [0.1, 0.4, 0.8, 0.5], ...
-                  'FontSize', 12, ...
+                  'Position', [0.05, 0.35, 0.9, 0.55], ...
+                  'FontSize', 11, ...
                   'BackgroundColor', theme.bg_color, ...
                   'ForegroundColor', [0.9, 0.9, 0.9], ...
                   'HorizontalAlignment', 'center');
         
-        % OK Button
-        hOK = uicontrol(d, 'Style', 'pushbutton', ...
-                  'String', 'OK', ...
-                  'Units', 'normalized', ...
-                  'Position', [0.35, 0.1, 0.3, 0.25], ...
-                  'FontSize', 11, ...
-                  'BackgroundColor', [0.3, 0.3, 0.3], ...
-                  'ForegroundColor', [0.9, 0.9, 0.9], ...
-                  'Callback', @(~,~) delete(d));
+        if strcmp(mode, 'choice')
+            % Proceed Button
+            uicontrol(d, 'Style', 'pushbutton', ...
+                      'String', 'Proceed', ...
+                      'Units', 'normalized', ...
+                      'Position', [0.2, 0.1, 0.25, 0.2], ...
+                      'BackgroundColor', [0.2, 0.4, 0.2], ...
+                      'ForegroundColor', [1, 1, 1], ...
+                      'Callback', @(~,~) set_choice(true));
+                      
+            % Cancel Button
+            uicontrol(d, 'Style', 'pushbutton', ...
+                      'String', 'Cancel', ...
+                      'Units', 'normalized', ...
+                      'Position', [0.55, 0.1, 0.25, 0.2], ...
+                      'BackgroundColor', [0.4, 0.2, 0.2], ...
+                      'ForegroundColor', [1, 1, 1], ...
+                      'Callback', @(~,~) set_choice(false));
+        else
+            % OK Button
+            hOK = uicontrol(d, 'Style', 'pushbutton', ...
+                      'String', 'OK', ...
+                      'Units', 'normalized', ...
+                      'Position', [0.375, 0.1, 0.25, 0.2], ...
+                      'BackgroundColor', [0.3, 0.3, 0.3], ...
+                      'ForegroundColor', [0.9, 0.9, 0.9], ...
+                      'Callback', @(~,~) delete(d));
+            uicontrol(hOK);
+        end
         
-        % Set focus to OK button
-        uicontrol(hOK);
+        function set_choice(val)
+            choice = val;
+            setappdata(d, 'choice', val);
+            uiresume(d);
+        end
+        
+        if strcmp(mode, 'choice')
+            uiwait(d);
+            if ishandle(d)
+                if isappdata(d, 'choice')
+                    choice = getappdata(d, 'choice');
+                end
+                delete(d);
+            end
+        end
+    end
+
+    function view_wrl_manual_callback(~, ~)
+        [file, path] = uigetfile('*.wrl', 'Select a VRML File to View');
+        if isequal(file, 0)
+            return;
+        end
+        view_wrl(fullfile(path, file));
     end
 
 end

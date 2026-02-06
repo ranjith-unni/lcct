@@ -1,6 +1,6 @@
 # Laser-Camera Calibration Toolbox (LCCT)
 
-A MATLAB/Octave toolbox for calibrating the geometric transformation between a laser range finder and a camera.
+A GNU Octave/MATLAB toolbox for calibrating the geometric transformation between a laser range finder and a camera.
 
 ## Overview
 
@@ -9,14 +9,14 @@ The Laser-Camera Calibration Toolbox (LCCT) provides tools and a graphical user 
 ## Features
 
 - **Robust Calibration**: Uses staged optimization for stable extrinsic parameter estimation.
-- **Support for MATLAB & Octave**: Core logic is compatible with both environments.
-- **GUI & CLI**: Graphical interface for interactive calibration and CLI for automated workflows.
+- **Support for GNU Octave & MATLAB**: Core logic is compatible with both environments.
+- **Modern GUI & CLI**: Graphical interface for interactive calibration and CLI for automated workflows.
 - **Visual Verification**: Tools to project laser points into images and generate VRML point clouds.
 
 ## Project Structure
 
 - `src/`: Core mathematical and utility functions.
-- `gui/`: Graphical User Interface files (MATLAB only).
+- `gui/`: Graphical User Interface files.
 - `examples/`: Sample data and reference calibration results.
 - `doc/`: Technical documentation and methodology reports.
 - `tests/`: Unit tests for core functions.
@@ -25,37 +25,34 @@ The Laser-Camera Calibration Toolbox (LCCT) provides tools and a graphical user 
 
 ### Prerequisites
 
-- **MATLAB** (R2020a or later recommended) OR **GNU Octave** (6.0 or later).
-- [MATLAB Camera Calibration Toolbox](http://www.vision.caltech.edu/bouguetj/calib_doc/) (required for some projections).
-
-### Running the GUI (MATLAB)
-
-Add the `src` and `gui` folders to your path and run:
-
-```matlab
-addpath('src', 'gui');
-lasercamcalib;
-```
-
-```matlab
-addpath('src');
-% Example: Estimate transformation between planes
-% [R, t] = ...
-```
+- **GNU Octave** (6.0 or later) OR **MATLAB** (R2020a or later recommended).
+- **Camera Calibration Toolbox**:
+  - For **Octave**: [camera_calibration_toolbox_octave](https://github.com/nghiaho12/camera_calibration_toolbox_octave) (Required).
+  - For **MATLAB**: [Original Camera Calibration Toolbox](https://robots.stanford.edu/cs223b04/JeanYvesCalib/) (Required for some projections).
 
 ### Running the GUI
 
-You can launch the modernized GUI directly from the terminal without entering the interactive Octave shell:
+The recommended way to launch the GUI is via the provided shell script, which works with Octave:
 
 ```bash
 ./run_lcct.sh
 ```
 
-Alternatively, from within Octave/MATLAB:
+Alternatively, you can run it from within the Octave or MATLAB shell:
 
 ```matlab
 addpath('gui', 'src');
 lcct_gui;
+```
+
+### Scripting and CLI Usage
+
+To use the core logic in your own scripts:
+
+```matlab
+addpath('src');
+% Example: Estimate transformation between planes
+% [R, t] = ...
 ```
 
 ### Running Tests

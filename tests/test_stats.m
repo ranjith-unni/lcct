@@ -30,7 +30,7 @@ function test_stats()
     % Test 2: Robust TLS
     % Add outliers to same plane
     Z_robust = [Z; 10, 10, 20]; % Huge outlier
-    [theta_r, alpha_r, ~] = tls_robust(Z_robust, 100, 5);
+    [theta_r, alpha_r, ~] = tls_robust(Z_robust, 100, 0.01);
     
     if theta_r(3) < 0
         theta_r = -theta_r;
