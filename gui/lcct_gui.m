@@ -101,8 +101,10 @@ function lcct_gui()
 
     % Helper to update status
     function update_status(msg)
-        set(status_text, 'String', msg);
-        drawnow;
+        if ishandle(status_text)
+            set(status_text, 'String', msg);
+            drawnow;
+        end
     end
 
     % 1. Initialization Group
@@ -359,6 +361,7 @@ function lcct_gui()
                 num_selected = sum(~cellfun(@isempty, result_data));
                 num_total = length(result_data);
                 update_status(sprintf('Plane selection saved: %d of %d scans.', num_selected, num_total));
+                drawnow; % Force update
                 set(btn_calibrate, 'Enable', 'on');
             else
                 update_status('Plane selection cancelled.');
@@ -722,11 +725,21 @@ function lcct_gui()
     end
 
     function close_callback(~, ~)
-        % Prevent recursive triggering by restoring default close behavior
-        if ishandle(hFig)
-            set(hFig, 'CloseRequestFcn', 'closereq');
+        try
+            % Prevent recursive triggering
+            if ishandle(hFig)
+                set(hFig, 'CloseRequestFcn', 'closereq');
+            end
+            
+            % Force close all windows
+            figs = findall(0, 'Type', 'figure');
+            delete(figs);
+            
+            % Force complete exit if running standalone (optional check)
+            % exit; 
+        catch
+            delete(gcf);
         end
-        close all;
     end
 
     % -- Custom Themed Dialog --

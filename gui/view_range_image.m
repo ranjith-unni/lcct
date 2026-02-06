@@ -194,8 +194,9 @@ else
     set(handles.close_bn,'Position',temp);
 end
 
-% Ensure the window handles "X" button clicks gracefully by resuming execution
-set(hObject, 'CloseRequestFcn', 'uiresume(gcbo);');
+% Ensure the window handles "X" button clicks gracefully by saving data
+% Route it through the close button callback to ensure saving
+set(hObject, 'CloseRequestFcn', @(h,e)view_range_image('close_bn_Callback',h,[],guidata(h)));
 
 if(handles.preview_nfiles)
     disp([' Viewing file: ' handles.current_scanfilename]);
@@ -442,10 +443,16 @@ function close_bn_Callback(hObject, eventdata, handles)
 % eventdata  reserved - to be defined in a future version of MATLAB
 % handles    structure with handles and user data (see GUIDATA)
 
-% Store user_selected_planes in ROOT appdata before resuming
-% This persists even if the figure is deleted and can be retrieved by caller
-setappdata(0, 'lcct_user_selected_planes', handles.user_selected_planes);
-setappdata(handles.view_range_figure, 'user_selected_planes', handles.user_selected_planes);
+% Centralized save logic
+if isfield(handles, 'user_selected_planes')
+    % Store user_selected_planes in ROOT appdata before resuming
+    % This persists even if the figure is deleted and can be retrieved by caller
+    setappdata(0, 'lcct_user_selected_planes', handles.user_selected_planes);
+else
+    % Should not happen, but safety first
+    setappdata(0, 'lcct_user_selected_planes', cell(1, handles.preview_nfiles));
+end
+
 uiresume(handles.view_range_figure);
 
 %---------------------------------------------------------------------
@@ -538,6 +545,8 @@ end
 if (restorePrevBnFlag)
     set(handles.prev_bn,'Enable','on');
 end
+set([ handles.nearVal_slider, handles.farVal_slider, handles.close_bn,...
+        handles.cancel_bn, handles.select_plane_bn], 'Enable','On');
 set([ handles.nearVal_slider, handles.farVal_slider, handles.close_bn,...
         handles.cancel_bn, handles.select_plane_bn], 'Enable','On');
 
